@@ -587,6 +587,13 @@ def sync_specific_workout(workout_id: int):
         except Exception as exc:
             logger.warning(f"[Notion] Peloton milestone email failed for workout {workout_id}: {exc}")
 
+        try:
+            from health_data_hub.integrations.notion import peloton_widget as pw
+
+            pw.update_widget(notion=notion)
+        except Exception as exc:
+            logger.warning(f"[Notion] Peloton widget update failed for workout {workout_id}: {exc}")
+
 
 # -------------------------------------------------------------------
 # Weekly zone summary → PowerZone training block page
