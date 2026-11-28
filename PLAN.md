@@ -30,7 +30,7 @@ Branch: orch/peloton-widget
 - Tests that call `sync_specific_workout` fake the widget update, so no test reaches a real database or Notion.
 - Report needs-decision only for: user-visible behavior not covered above, data loss, security, cost, or a spec test that looks wrong.
 ## Tasks
-### T1: Rewrite the Fitness page callout after each Peloton ride [model: sonnet] [risk: high] [review: full] [status: todo] [deps: none]
+### T1: Rewrite the Fitness page callout after each Peloton ride [model: sonnet] [risk: high] [review: full] [status: done] [deps: none]
 **Outcome**: After a new Peloton ride syncs, the "Road to" callout on the Fitness page shows the current ride number, bar, percent, rides to go, ETA, 30-day pace, checkpoint and trophies in the current layout.
 **Files**: `health_data_hub/integrations/notion/peloton_widget.py` (new: `build_widget(n, rides_30d, today)` returning `(title_rich_text, child_blocks)`, `fetch_widget_stats()` returning `(n, rides_30d)` or None, `update_widget(notion=None, page_id=None, dry_run=False)`, CLI), `health_data_hub/config/settings.py` (add `NOTION_FITNESS_PAGE_ID` beside `:85`), `health_data_hub/integrations/notion/notion_strava_sync.py` (call `update_widget` in the Peloton branch `:579-588` in its own try/except), `tests/test_peloton_widget.py` (new), `tests/test_peloton_milestone.py` (fake the widget in the `sync_specific_workout` tests at `:310-320`)
 **Non-goals**: no change to ride counting, the offset, the email, the database properties, `upsert_workout` or bulk `sync_to_notion`; no scheduler job; no callout creation.
@@ -38,3 +38,6 @@ Branch: orch/peloton-widget
 **Done-when**: `venv/Scripts/python -m pytest -q tests/test_peloton_widget.py tests/test_peloton_milestone.py tests/test_milestone_progress.py tests/test_notion_peloton_icon.py && venv/Scripts/python -m ruff check .`
 **Decision rule**: if the Notion block shape is unclear, use the 2022-06-28 block API shapes (`callout.rich_text`, `equation.expression`, `paragraph.rich_text`); never delete a block that is not a direct child of the matched callout.
 **Notes**:
+- Sync passes its client to update_widget (own try, after email); it returns False on no rides/no callout.
+- Zero-pace "ETA —" and "Milestone reached" are bold; --dry-run reads DB and Notion, writes nothing.
+Metrics: attempts=1 fix=0 review=PASS blocked=none
