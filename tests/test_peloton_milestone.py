@@ -304,7 +304,22 @@ def _wire_sync(monkeypatch, sync, pm, ride_number):
     monkeypatch.setattr(sync, "Client", lambda *a, **k: _notion())
     monkeypatch.setattr(sync, "fetch_summary_row", lambda wid: dict(PELOTON_ROW, workout_id=wid))
     monkeypatch.setattr(sync, "fetch_workouts_since", lambda since: [dict(PELOTON_ROW)])
+    _fake_widget(monkeypatch, sync)
     return alert
+
+
+def _fake_widget(monkeypatch, sync):
+    """Keep the Fitness page widget update away from the DB and Notion."""
+    widget = MagicMock()
+    try:
+        pw = importlib.import_module("health_data_hub.integrations.notion.peloton_widget")
+    except ImportError:
+        pw = None
+    if pw is not None:
+        monkeypatch.setattr(pw, "update_widget", widget, raising=False)
+        monkeypatch.setattr(pw, "fetch_widget_stats", MagicMock(return_value=None), raising=False)
+    monkeypatch.setattr(sync, "update_widget", widget, raising=False)
+    return widget
 
 
 def test_sync_specific_workout_emails_at_milestone(monkeypatch, sync, pm):
