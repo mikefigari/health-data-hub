@@ -29,5 +29,5 @@ Branch: orch/calorie-defaults
 **Decision rule**: If 2400 appears as an unrelated literal under `dashboard/src` or `dashboard/public/js`, narrow the single-source test to exclude that exact line and record it in Notes.
 **Notes**: Weekly prompt shows rate to 2 decimals and daily = round(weeklyTargetKcal()/7); commented daily prompt untouched.
 Updated default-pinned assertions in non-spec dashboard/test/unit/aggregate.test.mjs.
-Lesson: when a task changes a default value, rewrite the comment that explains where it came from, not just its date | config defaults with source comments
+Lesson (logged): when a task changes a default value, rewrite the comment that explains where it came from, not just its date | config defaults with source comments
 Metrics: attempts=2 fix=1 review=FIX blocked=none
