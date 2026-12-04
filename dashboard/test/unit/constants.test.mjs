@@ -1,4 +1,5 @@
-// T12 spec: maintenance, plan pace and kcal/kg live in one place each.
+// T12 spec, updated by T1-spec (calorie recalibration 2026-12-03):
+// maintenance (2400), plan pace (0.5455) and kcal/kg live in one place each.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -22,11 +23,27 @@ const rel = (p) => relative(ROOT, p).split(sep).join('/');
 const count = (text, re) => (text.match(re) || []).length;
 
 describe('single source for constants', () => {
-  test('2620 and 0.6545 appear only in src/config.mjs', () => {
-    for (const lit of [/(?<![\d.])2620(?![\d])/g, /(?<![\d.])0\.6545(?!\d)/g]) {
+  test('2400 and 0.5455 appear only in src/config.mjs', () => {
+    for (const lit of [/(?<![\d.])2400(?![\d])/g, /(?<![\d.])0\.5455(?!\d)/g]) {
       const hits = files.filter((f) => count(readFileSync(f, 'utf8'), lit) > 0).map(rel);
       assert.deepEqual(hits, ['src/config.mjs'], `${lit} found in ${hits.join(', ')}`);
     }
+  });
+
+  test('old defaults 2620 and 0.6545 are gone from src and public/js', () => {
+    for (const lit of [/(?<![\d.])2620(?![\d])/g, /(?<![\d.])0\.6545(?!\d)/g]) {
+      const hits = files.filter((f) => count(readFileSync(f, 'utf8'), lit) > 0).map(rel);
+      assert.deepEqual(hits, [], `${lit} found in ${hits.join(', ')}`);
+    }
+  });
+
+  test('dashboard.env.example and README state the 0.5455 / 2400 defaults', () => {
+    const ex = readFileSync(join(ROOT, 'dashboard.env.example'), 'utf8');
+    assert.match(ex, /^PLAN_KG_PER_WEEK=0\.5455\s*$/m);
+    assert.match(ex, /^MAINTENANCE_KCAL=2400\s*$/m);
+    const md = readFileSync(join(ROOT, 'README.md'), 'utf8');
+    assert.match(md, /\|\s*`PLAN_KG_PER_WEEK`\s*\|\s*`0\.5455`\s*\|/);
+    assert.match(md, /\|\s*`MAINTENANCE_KCAL`\s*\|\s*`2400`\s*\|/);
   });
 
   test('7700 appears exactly once', () => {
@@ -58,8 +75,8 @@ const AGG = `const r = A.buildDashboard({ today: '2026-10-26', rangeDays: 7, pla
 console.log(JSON.stringify({ m: r.energy.maintenance_kcal }));`;
 
 describe('config-driven values', () => {
-  test('aggregate without maintenanceKcal uses the config default 2620', () => {
-    assert.equal(inChild({}, AGG).m, 2620);
+  test('aggregate without maintenanceKcal uses the config default 2400', () => {
+    assert.equal(inChild({}, AGG).m, 2400);
   });
 
   test('MAINTENANCE_KCAL=2500 drives the aggregate maintenance', () => {
@@ -72,6 +89,6 @@ describe('config-driven values', () => {
       const r = inChild(env, code);
       assert.equal(r.d, r.c);
     }
-    assert.equal(inChild({}, code).d, 0.6545);
+    assert.equal(inChild({}, code).d, 0.5455);
   });
 });

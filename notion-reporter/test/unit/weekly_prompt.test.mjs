@@ -19,7 +19,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join, dirname } from 'node:path';
 import { WEEKLY_SYSTEM_PROMPT, buildWeeklyUserMessage } from '../../src/anthropic/analyzeHealth.mjs';
 import { buildWeeklyContextFrom } from '../../src/utils/buildWeeklyContext.mjs';
@@ -27,8 +27,31 @@ import { buildWeeklyContextFrom } from '../../src/utils/buildWeeklyContext.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const addDays = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 
-// Maintenance pinned to 2600 so the fixture deficits stay at 600 (production default is 2620).
+// Maintenance pinned to 2600 so the fixture deficits stay at 600 (production default is 2400).
 process.env.MAINTENANCE_KCAL = '2600';
+delete process.env.WEEKLY_LOSS_TARGET_KG;
+
+// T1-spec (calorie recalibration 2026-12-03): the prompt states the configured rate, daily and
+// weekly targets. Import a fresh copy with a controlled env so module-load reads see it.
+let fresh = 0;
+async function promptWith(env) {
+  const keys = ['MAINTENANCE_KCAL', 'WEEKLY_LOSS_TARGET_KG'];
+  const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  for (const k of keys) {
+    if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k];
+  }
+  try {
+    const url = pathToFileURL(join(here, '..', '..', 'src', 'anthropic', 'analyzeHealth.mjs')).href + `?t1wp=${++fresh}`;
+    const p = (await import(url)).WEEKLY_SYSTEM_PROMPT;
+    return typeof p === 'function' ? p() : p;
+  } finally {
+    for (const k of keys) {
+      if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k];
+    }
+  }
+}
+const has = (s, re) => assert.match(s, re);
+const hasNot = (s, re) => assert.doesNotMatch(s, re);
 
 // 2026-10-24 .. 2026-11-03; in-week (10-26..11-01) = 2000 kcal vs goal 2600 (deficit 600); outside = 5000 kcal.
 const rows = Array.from({ length: 11 }, (_, i) => {
@@ -42,13 +65,30 @@ const weighIns = [
 ];
 const opts = { today: '2026-11-02', weighIns, goals: { target_weight_kg: 90 } };
 
-test('(a) prompt drops stale goal/TDEE and states D1 numbers', () => {
+test('(a) prompt drops stale goal/TDEE and states the default targets (0.55 kg/week, 600, 4,200)', async () => {
   assert.equal(typeof WEEKLY_SYSTEM_PROMPT, 'string');
-  assert.doesNotMatch(WEEKLY_SYSTEM_PROMPT, /27\s?kg/i);
-  assert.doesNotMatch(WEEKLY_SYSTEM_PROMPT, /2,?800/);
-  assert.match(WEEKLY_SYSTEM_PROMPT, /0\.65\s?kg/);
-  assert.match(WEEKLY_SYSTEM_PROMPT, /720/);
-  assert.match(WEEKLY_SYSTEM_PROMPT, /5,?040/);
+  const p = await promptWith({});
+  assert.equal(typeof p, 'string');
+  hasNot(p, /27\s?kg/i);
+  hasNot(p, /2,?800/);
+  has(p, /(?<![\d.])0\.55\s?kg/);
+  has(p, /(?<![\d,.])600(?![\d,])/);
+  has(p, /(?<![\d,.])4,200(?!\d)/);
+  hasNot(p, /0\.65/);
+  hasNot(p, /(?<![\d,.])720(?!\d)/);
+  hasNot(p, /5,?040/);
+});
+
+test('(a2) WEEKLY_LOSS_TARGET_KG=0.75 drives the prompt: 0.75 kg/week, 825 / day, 5,775 / week', async () => {
+  const p = await promptWith({ WEEKLY_LOSS_TARGET_KG: '0.75' });
+  has(p, /(?<![\d.])0\.75\s?kg/);
+  has(p, /(?<![\d,.])825(?![\d,])/);
+  has(p, /(?<![\d,.])5,775(?!\d)/);
+  hasNot(p, /(?<![\d.])0\.55(?!\d)/);
+  hasNot(p, /(?<![\d,.])4,200(?!\d)/);
+  hasNot(p, /0\.65/);
+  hasNot(p, /(?<![\d,.])720(?!\d)/);
+  hasNot(p, /5,?040/);
 });
 
 test('(b) Nutrition section judges the 7-day average and states coverage + method', () => {
@@ -96,7 +136,7 @@ test('(e) buildWeeklyContextFrom reviews the prior Mon-Sun only', () => {
   assert.equal(ctx.nutritionWeek.n_usable, 7);
   assert.equal(ctx.nutritionWeek.avg_deficit, 600);
   assert.equal(ctx.nutritionWeek.maintenance_method, 'fixed_maintenance');
-  assert.equal(ctx.nutritionWeek.target_total, 5040);
+  assert.equal(ctx.nutritionWeek.target_total, 4200);
   assert.equal(ctx.weightTrend.latest_kg, 102.5);
   assert.equal(ctx.weightTrend.kg_to_target, 12.5);
   assert.ok(!('deficitAdherence' in ctx) && !('deficitAdherenceStr' in ctx));

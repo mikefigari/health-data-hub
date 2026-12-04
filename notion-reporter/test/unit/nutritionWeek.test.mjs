@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {
   laToday, priorWeekBounds, currentWeekMonWed,
   weeklyDeficit, weightTrend, calibratedMaintenance, thursdayCheck, maintenanceKcal,
+  lossRateKgPerWeek, weeklyTargetKcal,
 } from '../../src/utils/nutritionWeek.mjs';
 
 const addDays = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
@@ -17,7 +18,7 @@ const near = (a, b, tol) => assert.ok(Math.abs(a - b) <= tol, `${a} not within $
 const dayDiff = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 
 // Helpers use goal 2600, so maintenance is pinned to 2600 here so the deficits are unchanged.
-// The 2620 default is tested at (k).
+// The 2400 default is tested at (k); the 0.5455 kg/week default (4,200 / 600 kcal) at (m).
 let saved, savedMaint;
 beforeEach(() => {
   saved = process.env.WEEKLY_LOSS_TARGET_KG; delete process.env.WEEKLY_LOSS_TARGET_KG;
@@ -44,7 +45,8 @@ test('(c) 7 usable days averaging 900', () => {
   assert.equal(r.status, 'deficit');
   assert.equal(r.avg_deficit, 900);
   assert.equal(r.projected_week_total, 6300);
-  assert.equal(r.target_total, 5040);
+  assert.equal(r.target_total, 4200);
+  assert.equal(r.target_daily, 600);
   assert.equal(r.n_usable, 7);
 });
 
@@ -57,8 +59,9 @@ test('(d) off track and surplus', () => {
   assert.equal(sur.on_track, false);
 });
 
-test('(d2) on_track boundary is >= 720 and judged on the average, not per day', () => {
-  assert.equal(weeklyDeficit(run('2026-10-26', 7, 720)).on_track, true);
+test('(d2) on_track boundary is >= 600 and judged on the average, not per day', () => {
+  assert.equal(weeklyDeficit(run('2026-10-26', 7, 600)).on_track, true);
+  assert.equal(weeklyDeficit(run('2026-10-26', 7, 599)).on_track, false);
   const mixed = [...run('2026-10-26', 3, 1600), ...run('2026-10-29', 4, 300)]; // avg ~857.1 despite 4 low days
   assert.equal(weeklyDeficit(mixed).on_track, true);
 });
@@ -98,8 +101,8 @@ test('(g) weightTrend', () => {
   assert.equal(t.latest_day, '2026-11-02');
   assert.equal(t.days_since_weigh_in, 2);
   near(t.kg_to_target, 8.5, 0.001);
-  // 8.5 kg at 0.6545/wk = 91 d; at 0.5/wk = 119 d (from asOf or latest weigh-in)
-  near(dayDiff(t.target_date_at_rate, '2026-11-04'), 91, 3);
+  // 8.5 kg at 0.5455/wk = 109 d; at 0.5/wk = 119 d (from asOf or latest weigh-in)
+  near(dayDiff(t.target_date_at_rate, '2026-11-04'), 109, 3);
   near(dayDiff(t.target_date_at_trend, '2026-11-04'), 119, 3);
 });
 
@@ -144,8 +147,9 @@ test('(i2) thursdayCheck off track', () => {
   const r = thursdayCheck(run('2026-11-02', 3, 400));
   assert.equal(r.on_track, false);
   assert.equal(r.post, true);
-  assert.equal(r.shortfall, 960);
-  assert.equal(r.needed_per_day_thu_sun, 960);
+  // pace 4200*3/7 = 1800, actual 3*400 = 1200; (4200 - 1200) / 4 = 750
+  assert.equal(r.shortfall, 600);
+  assert.equal(r.needed_per_day_thu_sun, 750);
 });
 
 test('(i3) thursdayCheck no data', () => {
@@ -159,11 +163,19 @@ test('(j) rate from WEEKLY_LOSS_TARGET_KG', () => {
   assert.equal(weeklyDeficit(run('2026-10-26', 7, 900)).target_total, 3850);
 });
 
-test('(k) maintenance defaults to 2620 and ignores the daily goal', () => {
+test('(k) maintenance defaults to 2400 and ignores the daily goal', () => {
   delete process.env.MAINTENANCE_KCAL;
-  assert.equal(maintenanceKcal(), 2620);
+  assert.equal(maintenanceKcal(), 2400);
   const r = weeklyDeficit([{ day: '2026-10-26', nutrition: { calories: 1700, goal_calories: 1900, logged_complete: true } }]);
-  assert.equal(r.avg_deficit, 920); // 2620 - 1700, not 1900 - 1700
+  assert.equal(r.avg_deficit, 700); // 2400 - 1700, not 1900 - 1700
+});
+
+test('(m) loss rate defaults to 0.5455 kg/week: 4,200 kcal/week, 600 kcal/day', () => {
+  assert.equal(lossRateKgPerWeek(), 0.5455);
+  assert.equal(weeklyTargetKcal(), 4200);
+  const r = weeklyDeficit(run('2026-10-26', 7, 900));
+  assert.equal(r.target_total, 4200);
+  assert.equal(r.target_daily, 600);
 });
 
 test('(l) ride kcal raises that day\'s maintenance', () => {
