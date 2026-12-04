@@ -21,3 +21,4 @@ One row per kit-run run. Written by kit-run; don't edit by hand.
 | 2026-11-25 04:14 | orch/peloton-milestones | 1/1 | - | 100% | 0/0 | - | 9m | review PASS -> merge gate | https://github.com/mikefigari/health-data-hub/pull/15 |
 | 2026-11-25 20:15 | orch/milestone-progress-bar | 1/1 | - | 100% | 0/0 | - | 7m | review PASS -> merge gate | https://github.com/mikefigari/health-data-hub/pull/16 |
 | 2026-11-28 23:19 | orch/peloton-widget | 1/1 | - | 100% | 0/0 | - | 15m | review PASS -> merge gate | https://github.com/mikefigari/health-data-hub/pull/17 |
+| 2026-12-04 02:51 | orch/calorie-defaults | 1/1 | - | 0% | 1/0 | - | 7m | review PASS -> merge gate | https://github.com/mikefigari/health-data-hub/pull/18 |

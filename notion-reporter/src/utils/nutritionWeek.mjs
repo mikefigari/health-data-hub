@@ -7,15 +7,15 @@ const TREND_WINDOW_DAYS = 28;
 
 export const lossRateKgPerWeek = () => {
   const v = parseFloat(process.env.WEEKLY_LOSS_TARGET_KG);
-  return Number.isFinite(v) && v > 0 ? v : 0.6545;
+  return Number.isFinite(v) && v > 0 ? v : 0.5455;
 };
 export const weeklyTargetKcal = () => Math.round(lossRateKgPerWeek() * KCAL_PER_KG);
 
-// Maintenance is a fixed figure (estimated 2026-10-28: Katch-McArdle BMR x 1.375),
+// Maintenance is a fixed figure (owner recalibration 2026-12-03, plan D1),
 // not the daily goal. Ride energy is added per day, so ride days raise maintenance.
 export const maintenanceKcal = () => {
   const v = parseFloat(process.env.MAINTENANCE_KCAL);
-  return Number.isFinite(v) && v > 0 ? v : 2620;
+  return Number.isFinite(v) && v > 0 ? v : 2400;
 };
 export const dayMaintenanceKcal = (n) => maintenanceKcal() + (Number(n?.ride_kcal) || 0);
 
