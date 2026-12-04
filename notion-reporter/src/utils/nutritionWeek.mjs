@@ -11,7 +11,7 @@ export const lossRateKgPerWeek = () => {
 };
 export const weeklyTargetKcal = () => Math.round(lossRateKgPerWeek() * KCAL_PER_KG);
 
-// Maintenance is a fixed figure (recalibrated 2026-12-03: Katch-McArdle BMR x 1.375),
+// Maintenance is a fixed figure (owner recalibration 2026-12-03, plan D1),
 // not the daily goal. Ride energy is added per day, so ride days raise maintenance.
 export const maintenanceKcal = () => {
   const v = parseFloat(process.env.MAINTENANCE_KCAL);
