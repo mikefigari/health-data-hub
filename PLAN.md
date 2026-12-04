@@ -27,7 +27,7 @@ Branch: orch/today-macro-pie
 - Add no dependencies and no env vars.
 - Report needs-decision only for: user-visible behavior not covered above, data loss, security, cost, or a spec test that looks wrong.
 ## Tasks
-### T1: Send today's carbs, fat and fiber grams in the dashboard payload [model: sonnet] [risk: normal] [review: tests] [status: todo] [deps: none]
+### T1: Send today's carbs, fat and fiber grams in the dashboard payload [model: sonnet] [risk: normal] [review: tests] [status: done] [deps: none]
 **Outcome**: `/api/dashboard` `today_rings` carries `carbs_g`, `fat_g` and `fiber_g` for today, in live and demo mode.
 **Files**: `dashboard/src/queries.mjs` (`NUTRITION_SQL`: add `fiber_g`), `dashboard/src/aggregate.mjs` (`today_rings` near :200; `evalDay` near :70 already reads `c`, `f` and `row`), `dashboard/src/demo.mjs` (nutrition rows near :45-75: add `fiber_g`, today's row included)
 **Non-goals**: No new fields on `nutrition.days` or weeks; no UI change; no migration; keep `protein_pct` and `protein_g`.
@@ -35,7 +35,10 @@ Branch: orch/today-macro-pie
 **Done-when**: `npm --prefix dashboard test`
 **Decision rule**: If `fiber_g` arrives as a string from pg, convert it with the existing `num()` helper in `aggregate.mjs`.
 **Notes**:
-### T2: Replace the protein ring with a macro pie and fiber note [model: sonnet] [risk: normal] [review: full] [status: todo] [deps: T1]
+- `today_rings.fiber_g` is null when nothing is logged or fiber is unrecorded; a recorded 0 stays 0.
+- Demo fiber is 12 g today and carbs/10 on past days, so the random sequence is unchanged.
+Metrics: attempts=1 fix=0 review=none blocked=none
+### T2: Replace the protein ring with a macro pie and fiber note [model: sonnet] [risk: normal] [review: full] [status: doing] [deps: T1]
 **Outcome**: Card 1 shows the calorie ring beside a pie of protein, carbs and fat, with percentages on the slices, grams on hover or tap, a color key and a fiber note.
 **Files**: `dashboard/public/js/charts/macros.mjs` (new; pure builders in the style of `charts/rings.mjs`, using `frame` and `isNum` from `charts/common.mjs`, tooltip styling from `axisTooltip` at `common.mjs:131` with `trigger: 'item'`), `dashboard/public/js/app.mjs` (`RINGS`, `BUILDERS['today:protein']`, `ringsBody`), `dashboard/public/js/charts/rings.mjs` (remove `isBand` and both band branches), `dashboard/public/css/app.css` (ring rules near :315-347 and :540), `dashboard/README.md` (:8 "calorie and protein rings")
 **Non-goals**: No change to the calorie ring's output, `core.mjs` `cardStat`, KPI tiles, other cards, or `src/`.
