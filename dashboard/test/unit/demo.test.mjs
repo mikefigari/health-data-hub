@@ -58,6 +58,12 @@ describe('demoInputs', () => {
     assert.deepEqual(r2, r);
   });
 
+  test('today has a recorded fiber amount above 0', () => {
+    const fiber = year.today_rings.fiber_g;
+    assert.equal(typeof fiber, 'number');
+    assert.ok(fiber > 0, `fiber ${fiber}`);
+  });
+
   test('5 FTP tests rising 230 -> 265 W', () => {
     const t = year.ftp.tests;
     assert.equal(t.length, 5);
