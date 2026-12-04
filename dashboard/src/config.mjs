@@ -1,6 +1,6 @@
 // Single source for the plan pace and maintenance defaults.
-const DEFAULT_PLAN_KG_PER_WEEK = '0.6545';
-const DEFAULT_MAINTENANCE_KCAL = '2620';
+const DEFAULT_PLAN_KG_PER_WEEK = '0.5455';
+const DEFAULT_MAINTENANCE_KCAL = '2400';
 
 // Lenient read of the two energy settings (no token/DB validation); invalid values fall back to the defaults.
 export function energyDefaults(env = process.env) {
