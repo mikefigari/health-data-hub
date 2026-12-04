@@ -5,7 +5,7 @@
 A small Node 22 service (express + pg + echarts, no build step) that serves a
 weight, nutrition and FTP dashboard, built to be embedded in Notion. It
 shows weight with 7-day average, daily calories,
-daily protein, weekly goals met, today's calorie and protein rings, and FTP
+daily protein, weekly goals met, today's calorie ring and macro pie, and FTP
 and W/kg.
 
 - `/d/<token>` the dashboard page; `?view=<name>` renders one panel.
