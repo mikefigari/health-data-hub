@@ -206,16 +206,36 @@ describe('goal fallback (LESSONS: days with no logged rows)', () => {
 });
 
 describe('today_rings', () => {
+  const todayWith = (o) => buildDashboard(base({ goals: [GOAL], nutrition: [nut(TODAY, o)] })).today_rings;
+
   test('uses today row', () => {
-    const r = buildDashboard(base({ goals: [GOAL], nutrition: [nut(TODAY, { calories: 900, protein_g: 60 })] }));
+    const r = buildDashboard(base({ goals: [GOAL], nutrition: [nut(TODAY, { calories: 900, protein_g: 60, carbs_g: 90, fat_g: 30, fiber_g: 12 })] }));
     assert.deepEqual(r.today_rings, {
       calories: 900,
       goal_calories: 2200,
       baseline_kcal: 2400,
       protein_pct: 26.7, // 4*60/900
       protein_g: 60,
+      carbs_g: 90,
+      fat_g: 30,
+      fiber_g: 12,
       logged: true,
     });
+  });
+  test('carbs, fat and fiber are whole grams', () => {
+    const t = todayWith({ carbs_g: 90.6, fat_g: 30.4, fiber_g: 12.6 });
+    assert.equal(t.carbs_g, 91);
+    assert.equal(t.fat_g, 30);
+    assert.equal(t.fiber_g, 13);
+  });
+  test('numeric strings from pg become numbers', () => {
+    assert.equal(todayWith({ fiber_g: '12.4' }).fiber_g, 12);
+  });
+  test('fiber is null when the row has no recorded fiber', () => {
+    assert.equal(todayWith({ fiber_g: null }).fiber_g, null);
+  });
+  test('a recorded fiber of 0 stays 0', () => {
+    assert.equal(todayWith({ fiber_g: 0 }).fiber_g, 0);
   });
   test('zeros and fallback goals when no row', () => {
     const r = buildDashboard(base({ goals: [GOAL], rideKj: [{ day: TODAY, kj: 400 }] }));
@@ -225,6 +245,9 @@ describe('today_rings', () => {
       baseline_kcal: 2800,
       protein_pct: 0,
       protein_g: 0,
+      carbs_g: 0,
+      fat_g: 0,
+      fiber_g: null,
       logged: false,
     });
   });

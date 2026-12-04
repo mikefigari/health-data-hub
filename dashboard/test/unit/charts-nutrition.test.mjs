@@ -502,44 +502,10 @@ test('calendarCellSize: the ~26-week calendar fits 358 px (and other widths) wit
   }
 });
 
-// ---------- (g) today protein ring: band target (T16) ----------
-// Band mode API pinned here: ringOption/ringLabel take d = { value: pct, min, max } (percent of calories).
-// Band mode is active when d.min and d.max are numbers; the calorie ring keeps { value, goal }.
+// ---------- (g) today calorie ring (the protein ring became the macro pie: charts-macros.test.mjs) ----------
 import { ringOption, ringLabel } from '../../public/js/charts/rings.mjs';
 
 const ringGauges = (opt) => arr(opt.series).filter((s) => s.type === 'gauge');
-
-test('protein ring: max = band max, fills to min(pct, max), never draws the over lap', () => {
-  const [lo, hi] = BAND;
-  const logged = { value: data.today_rings.protein_pct, min: lo, max: hi };
-  const g = ringGauges(ringOption(logged, tk, { accent: 'protein' }));
-  assert.equal(g.length, 1);
-  assert.equal(g[0].max, hi);
-  assert.ok(Math.abs(g[0].data[0].value - Math.min(logged.value, hi)) < 1e-9);
-  assert.equal(rgbHex(g[0].progress.itemStyle.color), tk.protein.toLowerCase());
-
-  const above = ringGauges(ringOption({ value: 52, min: lo, max: hi }, tk, { accent: 'protein' }));
-  assert.equal(above.length, 1, 'no second lap above the band');
-  assert.equal(above[0].data[0].value, hi);
-  assert.ok(!JSON.stringify(above).toLowerCase().includes(tk.over.toLowerCase()), 'over color unused');
-
-  const zero = ringGauges(ringOption({ value: 0, min: lo, max: hi }, tk, { accent: 'protein' }));
-  assert.equal(zero.length, 1);
-  assert.equal(zero[0].data[0].value, 0);
-});
-
-test('protein ring: centre label is pct, "of calories", "Target 35\u201340%"', () => {
-  const [lo, hi] = BAND;
-  const p = data.today_rings.protein_pct;
-  assert.deepEqual(ringLabel({ value: p, min: lo, max: hi }, { unit: '%' }), {
-    big: `${Math.round(p)}%`,
-    small: 'of calories',
-    caption: 'Target 35\u201340%',
-  });
-  assert.equal(ringLabel({ value: 37.2, min: lo, max: hi }).big, '37%');
-  assert.equal(ringLabel({ value: 0, min: lo, max: hi }).big, '0%');
-  assert.equal(ringLabel({ value: 0, min: lo, max: hi }).caption, 'Target 35\u201340%');
-});
 
 test('calorie ring is unchanged: goal-based label and over lap', () => {
   assert.deepEqual(ringLabel({ value: 900, goal: 2620 }, { unit: 'kcal' }), { big: '900', small: 'of 2,620 kcal', caption: '1,720 left' });

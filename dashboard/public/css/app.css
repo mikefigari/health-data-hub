@@ -184,6 +184,8 @@ h1 {
 .dot--weight { background: var(--weight); }
 .dot--calories { background: var(--calories); }
 .dot--protein { background: var(--protein); }
+.dot--carbs { background: var(--carbs); }
+.dot--fat { background: var(--fat); }
 .dot--ftp { background: var(--ftp); }
 
 .stat {
@@ -312,7 +314,7 @@ h1 {
 .card--today .chart { height: 200px; }
 .card--ftp .chart { height: 240px; }
 
-/* ---- Today rings: chart with an HTML center label ---- */
+/* ---- Today card: calorie ring (HTML center label) and macro pie ---- */
 .rings {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -343,7 +345,11 @@ h1 {
   font-size: 13px;
   color: var(--ink2);
 }
-html.single .rings { flex: 1; align-items: center; }
+.ring-key { flex-wrap: wrap; column-gap: 10px; row-gap: 2px; }
+.ring-key > span { display: inline-flex; align-items: center; gap: 5px; }
+.ring-note { margin-top: 2px; text-align: center; font-size: 12px; color: var(--ink2); }
+/* Center the row, top-align the figures so the ring and the pie stay level. */
+html.single .rings { flex: 1; align-content: center; align-items: start; }
 html.single .card--today .chart--ring { flex: none; height: 168px; min-height: 0; }
 
 .empty {
@@ -536,7 +542,7 @@ html.single .chart { flex: 1; min-height: 220px; height: auto; }
 /* The calendar's height follows its cell size: keep it, and center it with its legend. */
 html.single .card--calendar .chart { flex: none; min-height: 0; margin-top: auto; }
 html.single .card--calendar .chart + .caption { margin-bottom: auto; }
-/* Wide single Today embed: keep the two rings together instead of at the far edges. */
+/* Wide single Today embed: keep the ring and the pie together instead of at the far edges. */
 html.single .rings { width: 100%; max-width: 640px; margin-left: auto; margin-right: auto; }
 html.single .footer { margin: 0; padding: 8px 16px 10px; }
 

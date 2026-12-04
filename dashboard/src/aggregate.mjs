@@ -205,6 +205,10 @@ export function buildDashboard(inputs) {
     baseline_kcal: r0(td.burn),
     protein_pct: todayLogged ? pctOf(td.p, td.calories) : 0,
     protein_g: todayLogged ? r0(td.p ?? 0) : 0,
+    carbs_g: todayLogged ? r0(td.c ?? 0) : 0,
+    fat_g: todayLogged ? r0(td.f ?? 0) : 0,
+    // null = fiber not recorded; never shown as 0.
+    fiber_g: todayLogged ? r0(num(td.row.fiber_g)) : null,
     logged: todayLogged,
   };
 

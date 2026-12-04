@@ -24,6 +24,7 @@ import {
   timelineNote,
 } from './core.mjs';
 import { ringOption, ringLabel } from './charts/rings.mjs';
+import { MACROS, macroOption, macroEmptyText, fiberNote, macroAlt } from './charts/macros.mjs';
 import { weightOption, weightHero } from './charts/weight.mjs';
 import { ftpOption, ftpHero } from './charts/ftp.mjs';
 import { caloriesOption, caloriesSubtitle, proteinOption, proteinHero } from './charts/nutrition.mjs';
@@ -33,7 +34,7 @@ import { calendarOption, calendarHeight, calendarLegend } from './charts/calenda
 // Chart option builders, keyed by a chart node's data-chart attribute:
 // (data, ctx) => ECharts option, or { empty: message } when there is nothing to draw.
 // ctx = { tokens, reducedMotion, theme, range, view, width }.
-// Calorie ring fills toward a goal; the protein ring fills toward the top of its % band (D12).
+// Calorie ring fills toward a goal.
 const RINGS = [
   {
     key: 'calories',
@@ -41,17 +42,11 @@ const RINGS = [
     unit: 'kcal',
     data: (t) => ({ value: t.calories, goal: t.goal_calories, baseline: t.baseline_kcal }),
   },
-  {
-    key: 'protein',
-    title: 'Protein',
-    unit: '%',
-    data: (t, g) => ({ value: t.protein_pct, grams: t.protein_g, min: g.protein_pct_min, max: g.protein_pct_max }),
-  },
 ];
-const ringData = (data, r) => r.data(data?.today_rings || {}, data?.goals || {});
+const ringData = (data, r) => r.data(data?.today_rings || {});
 const BUILDERS = {
   'today:calories': (data, ctx) => ringOption(ringData(data, RINGS[0]), ctx.tokens, { ...ctx, accent: 'calories' }),
-  'today:protein': (data, ctx) => ringOption(ringData(data, RINGS[1]), ctx.tokens, { ...ctx, accent: 'protein' }),
+  'today:macros': (data, ctx) => macroOption(data?.today_rings || {}, ctx.tokens, ctx),
   weight: (data, ctx) => weightOption(data, ctx.tokens, ctx),
   calories: (data, ctx) => caloriesOption(data, ctx.tokens, ctx),
   balance: (data, ctx) => balanceOption(data, ctx.tokens, ctx),
@@ -299,7 +294,31 @@ function rulesBody(data) {
 // Non-chart card bodies, keyed by view.
 const BODIES = { timeline: timelineBody, weekly: weeklyBody, milestones: milestonesBody, rules: rulesBody };
 
-// Today card: two rings side by side, each with an HTML center label.
+// Macro pie beside the calorie ring: color key (or why it is empty) and the fiber note underneath.
+function macroFigure(data) {
+  const d = data?.today_rings || {};
+  const empty = macroEmptyText(d);
+  const fiber = fiberNote(d);
+  return el(
+    'figure',
+    { class: 'ring ring--macros' },
+    el('div', { class: 'chart chart--ring', 'data-chart': 'today:macros', role: 'img', 'aria-label': macroAlt(d) }),
+    el(
+      'figcaption',
+      {},
+      empty
+        ? el('div', { class: 'ring-caption', text: empty })
+        : el(
+            'div',
+            { class: 'ring-caption ring-key' },
+            MACROS.map((m) => el('span', {}, el('span', { class: `dot dot--${m.key}`, 'aria-hidden': 'true' }), m.name))
+          ),
+      fiber ? el('div', { class: 'ring-note num', text: fiber }) : null
+    )
+  );
+}
+
+// Today card: the calorie ring (with an HTML center label) and the macro pie side by side.
 function ringsBody(data) {
   return el(
     'div',
@@ -328,7 +347,8 @@ function ringsBody(data) {
           `${r.title} · ${label.caption}`
         )
       );
-    })
+    }),
+    macroFigure(data)
   );
 }
 

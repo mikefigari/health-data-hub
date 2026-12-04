@@ -127,6 +127,22 @@ const dbQueries = (pool) => pool.calls.filter((c) => c.kind !== 'other').length;
 // ---------------------------------------------------------------------------
 // (a) range
 // ---------------------------------------------------------------------------
+describe('/api/dashboard: nutrition query columns', () => {
+  test('the nutrition query names fiber_g', async () => {
+    const pool = makeFakePool();
+    const srv = await serve({ pool });
+    try {
+      const r = await get(srv.base, '/api/dashboard');
+      assert.equal(r.status, 200, r.text);
+      const q = pool.calls.filter((c) => c.kind === 'nutrition');
+      assert.ok(q.length > 0, 'no nutrition query ran');
+      assert.ok(q.some((c) => /\bfiber_g\b/i.test(c.text)), q.map((c) => c.text).join(' | '));
+    } finally {
+      await srv.close();
+    }
+  });
+});
+
 describe('/api/dashboard: range parameter (a)', () => {
   for (const n of [7, 30, 90, 365]) {
     test(`range=${n} -> 200 with range_days ${n}`, async () => {
