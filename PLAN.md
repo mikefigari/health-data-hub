@@ -38,7 +38,7 @@ Branch: orch/today-macro-pie
 - `today_rings.fiber_g` is null when nothing is logged or fiber is unrecorded; a recorded 0 stays 0.
 - Demo fiber is 12 g today and carbs/10 on past days, so the random sequence is unchanged.
 Metrics: attempts=1 fix=0 review=none blocked=none
-### T2: Replace the protein ring with a macro pie and fiber note [model: sonnet] [risk: normal] [review: full] [status: doing] [deps: T1]
+### T2: Replace the protein ring with a macro pie and fiber note [model: sonnet] [risk: normal] [review: full] [status: done] [deps: T1]
 **Outcome**: Card 1 shows the calorie ring beside a pie of protein, carbs and fat, with percentages on the slices, grams on hover or tap, a color key and a fiber note.
 **Files**: `dashboard/public/js/charts/macros.mjs` (new; pure builders in the style of `charts/rings.mjs`, using `frame` and `isNum` from `charts/common.mjs`, tooltip styling from `axisTooltip` at `common.mjs:131` with `trigger: 'item'`), `dashboard/public/js/app.mjs` (`RINGS`, `BUILDERS['today:protein']`, `ringsBody`), `dashboard/public/js/charts/rings.mjs` (remove `isBand` and both band branches), `dashboard/public/css/app.css` (ring rules near :315-347 and :540), `dashboard/README.md` (:8 "calorie and protein rings")
 **Non-goals**: No change to the calorie ring's output, `core.mjs` `cardStat`, KPI tiles, other cards, or `src/`.
@@ -46,3 +46,6 @@ Metrics: attempts=1 fix=0 review=none blocked=none
 **Done-when**: `npm --prefix dashboard test`
 **Decision rule**: If labels inside the slices need a text color, use `tokens.card`.
 **Notes**:
+- The 6% label cutoff uses the shown whole percent; when empty, the message replaces the color key.
+- Added .dot--carbs/.dot--fat and top-aligned the figures.
+Metrics: attempts=1 fix=0 review=PASS blocked=none
