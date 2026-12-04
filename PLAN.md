@@ -20,11 +20,14 @@ Branch: orch/calorie-defaults
 - Add no new env vars and no new dependencies.
 - Report needs-decision only for: user-visible behavior not covered above, data loss, security, cost, or a spec test that looks wrong.
 ## Tasks
-### T1: Use the recalibrated calorie values in code defaults and report prompts [model: sonnet] [risk: high] [review: full] [status: todo] [deps: none]
+### T1: Use the recalibrated calorie values in code defaults and report prompts [model: sonnet] [risk: high] [review: full] [status: done] [deps: none]
 **Outcome**: With no env overrides, both services use maintenance 2400 and 0.5455 kg/week, and the weekly report prompt states the configured rate, daily target and weekly target.
 **Files**: `notion-reporter/src/utils/nutritionWeek.mjs` (defaults at :10 and :18; update the date in the comment at :14), `notion-reporter/src/anthropic/analyzeHealth.mjs` (`WEEKLY_SYSTEM_PROMPT` hardcodes 0.65, 720 and 5,040; use `lossRateKgPerWeek()` and `weeklyTargetKcal()`; the commented-out daily prompt also holds 720, 0.65 and 2,620: leave it), `dashboard/src/config.mjs` (:2-3), `dashboard/dashboard.env.example` (:13-14), `dashboard/README.md` (:51-52)
 **Non-goals**: No change to migrations, schema, `demo.mjs`, roadmap paces, or the formula for any figure.
 **Acceptance tests**: `notion-reporter/test/unit/weekly_prompt.test.mjs`, `notion-reporter/test/unit/constants.test.mjs`, `notion-reporter/test/unit/nutritionWeek.test.mjs`, `dashboard/test/unit/constants.test.mjs`, `dashboard/test/unit/app.test.mjs`: defaults are 2400 and 0.5455; default weekly target is 4200 and daily 600; the weekly prompt contains 0.55, 600 and 4,200 and none of 0.65, 720, 5,040; with `WEEKLY_LOSS_TARGET_KG=0.75` the prompt shows 0.75, 825 and 5,775; the single-source literal test covers 2400 and 0.5455. Update older assertions that pin the old defaults; tests that pass 2620 as explicit input stay.
 **Done-when**: `npm --prefix notion-reporter test && npm --prefix dashboard test`
 **Decision rule**: If 2400 appears as an unrelated literal under `dashboard/src` or `dashboard/public/js`, narrow the single-source test to exclude that exact line and record it in Notes.
-**Notes**:
+**Notes**: Weekly prompt shows rate to 2 decimals and daily = round(weeklyTargetKcal()/7); commented daily prompt untouched.
+Updated default-pinned assertions in non-spec dashboard/test/unit/aggregate.test.mjs.
+Lesson: when a task changes a default value, rewrite the comment that explains where it came from, not just its date | config defaults with source comments
+Metrics: attempts=2 fix=1 review=FIX blocked=none
