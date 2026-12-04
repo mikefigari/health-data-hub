@@ -12,7 +12,7 @@ const FTP_SQL = `SELECT effective_from::text AS day, ftp_watts AS ftp_w
   FROM public.ftp_history ORDER BY effective_from`;
 
 // $1 = today (LA date). History window covers the longest range (365) plus slack.
-const NUTRITION_SQL = `SELECT day::text AS day, calories, protein_g, carbs_g, fat_g,
+const NUTRITION_SQL = `SELECT day::text AS day, calories, protein_g, carbs_g, fat_g, fiber_g,
        goal_calories, goal_protein_g, logged_complete
   FROM public.nutrition_daily
  WHERE day >= $1::date - 400 AND day <= $1::date

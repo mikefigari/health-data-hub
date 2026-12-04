@@ -47,7 +47,7 @@ export function demoInputs(today) {
     const goal = 1900 + (kjOf.get(day) || 0);
     if (i === 3 || i === 12 || i === 40) continue; // missing days
     if (i === 0) {
-      nutrition.push({ day, calories: 900, protein_g: 70, carbs_g: 90, fat_g: 30, goal_calories: goal, logged_complete: true });
+      nutrition.push({ day, calories: 900, protein_g: 70, carbs_g: 90, fat_g: 30, fiber_g: 12, goal_calories: goal, logged_complete: true });
       continue;
     }
     const incomplete = i === 5 || i === 20;
@@ -65,6 +65,7 @@ export function demoInputs(today) {
       protein_g: protein,
       carbs_g: carbs,
       fat_g: fat,
+      fiber_g: Math.round(carbs) / 10,
       goal_calories: goal,
       logged_complete: !incomplete,
     });
